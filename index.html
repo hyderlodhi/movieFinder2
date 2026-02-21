@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineSearch - Movie Finder</title>
+    <style>
+        /* --- CSS Variables & Reset --- */
+        :root {
+            --primary-color: #e50914;
+            /* Netflix Red-ish */
+            --bg-dark: #141414;
+            --bg-card: #1f1f1f;
+            --text-white: #ffffff;
+            --text-gray: #b3b3b3;
+            --accent-gradient: linear-gradient(45deg, #e50914, #b20710);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-white);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- Header / Name Bar --- */
+        header {
+            width: 100%;
+            padding: 20px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.8);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* --- Main Container --- */
+        .container {
+            width: 90%;
+            max-width: 800px;
+            margin-top: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- Search Bar --- */
+        .search-box {
+            width: 100%;
+            display: flex;
+            gap: 10px;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        #search-input {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 30px;
+            background: #333;
+            color: white;
+            outline: none;
+            transition: 0.3s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        #search-input:focus {
+            background: #444;
+            box-shadow: 0 0 15px rgba(229, 9, 20, 0.4);
+        }
+
+        #search-btn {
+            padding: 0 30px;
+            border: none;
+            border-radius: 30px;
+            background: var(--primary-color);
+            color: white;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        #search-btn:hover {
+            background: #b20710;
+            transform: scale(1.05);
+        }
+
+        /* --- Movie Details Card --- */
+        #result {
+            width: 100%;
+            display: none;
+            /* Hidden by default */
+            background: var(--bg-card);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .movie-poster {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+            border-bottom: 5px solid var(--primary-color);
+        }
+
+        .info-container {
+            padding: 25px;
+        }
+
+        .movie-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+            line-height: 1.2;
+        }
+
+        .movie-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            color: var(--text-gray);
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .rating {
+            background: #333;
+            padding: 5px 10px;
+            border-radius: 5px;
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .genre {
+            color: var(--primary-color);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .plot {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #ddd;
+            margin-bottom: 25px;
+            border-left: 4px solid var(--primary-color);
+            padding-left: 15px;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .detail-item strong {
+            color: var(--text-gray);
+            display: block;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+
+        .detail-item span {
+            font-size: 1.1rem;
+        }
+
+        /* --- Error Message --- */
+        .error-msg {
+            color: #ff4d4d;
+            font-size: 1.2rem;
+            margin-top: 20px;
+            display: none;
+        }
+
+        /* --- Responsive --- */
+        @media (max-width: 600px) {
+            .movie-title {
+                font-size: 1.8rem;
+            }
+
+            .movie-poster {
+                height: 300px;
+            }
+
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .search-box {
+                flex-direction: column;
+            }
+
+            #search-btn {
+                padding: 15px;
+                width: 100%;
+            }
+        }
+
+        /* Container Grid */
+        #result {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        /* Movie Card */
+        .movie-card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .movie-card img {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+        }
+
+        .movie-card:hover img {
+            transform: scale(1.05);
+        }
+
+        .movie-card h3 {
+            font-size: 1.1rem;
+            margin: 10px 15px 5px;
+            color: #222;
+        }
+
+        .movie-card p {
+            margin: 0 15px 5px;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .movie-card a {
+            margin: 10px 15px 15px;
+            text-decoration: none;
+            padding: 8px 15px;
+            background: #6a0dad;
+            color: #fff;
+            border-radius: 20px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .movie-card a:hover {
+            background: #9c27b0;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Name Bar -->
+    <header>
+        <h1>CineSearch</h1>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container">
+
+        <!-- Search Bar -->
+        <div class="search-box">
+            <input type="text" id="search-input" placeholder="Enter movie name (e.g., Inception)...">
+            <button id="search-btn" onclick="searchMovie()">Search</button>
+        </div>
+
+        <!-- Error Message Placeholder -->
+        <div id="error-msg" class="error-msg"></div>
+
+        <!-- Movie Details Container -->
+        <div id="result">
+            <!-- Content injected via JS -->
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
